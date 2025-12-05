@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>왕정현 — AI 서비스 데모 (인공지능 멀티미디어 응용)</title>
+<style>
+  :root{
+    --bg:#0f1724;
+    --card:#0b1220;
+    --accent:#3b82f6;
+    --muted:#94a3b8;
+    --glass: rgba(255,255,255,0.03);
+    --glass-2: rgba(255,255,255,0.02);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  }
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,#071024 0%, #09162a 60%);color:#e6eef8;}
+  .container{max-width:980px;margin:28px auto;padding:20px;}
+  header{display:flex;gap:16px;align-items:center}
+  .logo{
+    width:72px;height:72px;border-radius:14px;background:linear-gradient(135deg,var(--accent),#7c3aed);
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px;color:white;box-shadow:0 6px 18px rgba(59,130,246,0.12);
+  }
+  h1{margin:0;font-size:20px}
+  p.lead{margin:6px 0 0;color:var(--muted);font-size:13px}
+  main{display:grid;grid-template-columns:1fr 360px;gap:18px;margin-top:18px}
+  .card{background:linear-gradient(180deg,var(--card), #061025);border-radius:12px;padding:16px;box-shadow:0 6px 24px rgba(2,6,23,0.6)}
+  .form-row{display:flex;gap:10px;margin-bottom:10px}
+  label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+  input[type="text"],textarea,select{width:100%;padding:10px;border-radius:8px;border:none;background:var(--glass);color:inherit;outline:2px solid transparent;transition:outline .12s}
+  input[type="text"]:focus,textarea:focus{outline:2px solid rgba(59,130,246,0.18)}
+  textarea{min-height:90px;resize:vertical}
+  .file-row{display:flex;gap:10px;align-items:center}
+  input[type="file"]{color:var(--muted)}
+  button{cursor:pointer;padding:10px 14px;border-radius:10px;border:none;background:var(--accent);color:#fff;font-weight:600}
+  .muted-btn{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+  .small{padding:8px 10px;font-size:13px}
+  .status {display:flex;flex-direction:column;gap:12px}
+  .status .stat{display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:10px;background:var(--glass-2)}
+  .entrants{max-height:360px;overflow:auto;padding:8px;border-radius:8px;background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent)}
+  .entrant{display:flex;gap:10px;align-items:center;padding:8px;border-radius:8px}
+  .avatar{width:48px;height:48px;border-radius:8px;background:linear-gradient(135deg,#111827,#0b1220);display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:700}
+  .result-box{margin-top:10px;padding:12px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);min-height:120px;overflow:auto}
+  footer{margin-top:18px;text-align:center;color:var(--muted);font-size:13px}
+  @media (max-width:880px){ main{grid-template-columns:1fr; } .status{order:2} }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">왕정현</div>
+      <div>
+        <h1>인공지능 멀티미디어의 응용 — AI 웹 서비스 데모</h1>
+        <p class="lead">
+          최종 프로젝트: LLM API 통신 구조를 활용하여 프런트엔드 단일 페이지 웹 서비스를 구현한 예시입니다.
+          아래 폼을 작성하고 <strong>참가 신청</strong>을 누르면 AI가 캐릭터를 평가·판정합니다.
+        </p>
+      </div>
+    </header>
+
+    <main>
+      <!-- 왼쪽: 입력 폼 + 결과 -->
+      <section class="card" aria-labelledby="form-title">
+        <h2 id="form-title" style="margin:0 0 12px 0">참가 신청 폼</h2>
+
+        <div>
+          <label>닉네임 (필수)
+            <input id="nickname" type="text" placeholder="예: 작은토끼, 직장인A 등">
+          </label>
+        </div>
+
+        <div class="form-row">
+          <div style="flex:1">
+            <label>특수 스킬
+              <input id="move" type="text" placeholder="예: 번개 일격, 초집중 모드">
+            </label>
+          </div>
+          <div style="width:120px">
+            <label>캐릭터 등급
+              <select id="tier">
+                <option>일반</option>
+                <option>엘리트</option>
+                <option>전설</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label>기술 상세 (AI 판정에 도움 되는 설명)
+            <textarea id="tech" placeholder="보유 스킬, 전략, 플레이 스타일 등 자유롭게 적어주세요."></textarea>
+          </label>
+        </div>
+
+        <div>
+          <label>치명적인 약점
+            <textarea id="weak" placeholder="예: 장기전에 약함, 불 속성에 취약 등"></textarea>
+          </label>
+        </div>
+
+        <div style="margin-top:8px">
+          <label>캐릭터 이미지 파일 선택 (선택 사항)</label>
+          <div class="file-row">
+            <input id="avatarFile" type="file" accept="image/*">
+            <div id="preview" style="min-width:74px;min-height:44px;border-radius:8px;background:rgba(255,255,255,0.02);display:flex;align-items:center;justify-content:center;color:var(--muted)">미리보기</div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+          <button id="applyBtn" onclick="register()" class="small">참가 신청</button>
+          <button onclick="resetForm()" class="small muted-btn">폼 초기화</button>
+          <div style="margin-left:auto;color:var(--muted);font-size:13px">
+            현재 등록 인원: <strong id="count">0</strong> 명
+          </div>
+        </div>
+
+        <hr style="margin:14px 0;border:none;height:1px;background:linear-gradient(90deg,transparent,#1f2a3a,transparent)">
+
+        <h3 style="margin:6px 0">AI 판정 & 토너먼트 컨트롤</h3>
+        <div style="display:flex;gap:8px">
+          <button onclick="startTournament()" class="small">토너먼트 시작</button>
+          <button onclick="resetTournament()" class="small muted-btn">토너먼트 결과 초기화</button>
+        </div>
+
+        <div class="result-box" id="resultArea" aria-live="polite">
+          <div style="color:var(--muted)">AI 판정 결과가 여기 표시됩니다.</div>
+        </div>
+      </section>
+
+      <!-- 오른쪽: 상태 + 참가자 목록 -->
+      <aside class="status">
+        <div class="card" style="padding:12px">
+          <div class="stat">
+            <div>
+              <div style="font-size:13px;color:var(--muted)">서비스 상태</div>
+              <div style="font-size:16px">Ready</div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-size:13px;color:var(--muted)">현재 참가 인원</div>
+              <div style="font-size:20px" id="liveCount">0</div>
+            </div>
+          </div>
+
+          <div style="margin-top:10px;font-size:13px;color:var(--muted)">빠른 액션</div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button onclick="simulateEntry()" class="small muted-btn">테스트 참가자 추가</button>
+            <button onclick="clearEntries()" class="small muted-btn">명단 비우기</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <div style="font-size:14px">참가자 명단</div>
+            <div style="font-size:12px;color:var(--muted)">실시간 업데이트</div>
+          </div>
+          <div class="entrants" id="entrantsList">
+            <!-- 참가자 항목이 여기에 추가됨 -->
+          </div>
+        </div>
+
+        <div class="card" style="padding:12px;font-size:13px;color:var(--muted)">
+          <div>
+            <strong>안내:</strong> 실제 LLM API를 사용할 때에는 API 키를
+            <strong>백엔드(서버)</strong>에 안전하게 보관하고, 이 페이지에서는
+            <strong>입력/출력(UI)</strong>만 담당합니다.
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <footer>
+      <div>과목: 인공지능 멀티미디어의 응용 · 최종 프로젝트 (왕정현용 데모 페이지)</div>
+      <div style="margin-top:6px">이 파일을 <code>index.html</code> 로 저장한 뒤 GitHub Pages 등으로 배포할 수 있습니다.</div>
+    </footer>
+  </div>
+
+<script>
+let entries = [];
+let nextId = 1;
+const entrantsList = document.getElementById('entrantsList');
+const liveCount = document.getElementById('liveCount');
+const countEl = document.getElementById('count');
+const resultArea = document.getElementById('resultArea');
+const preview = document.getElementById('preview');
+const avatarFile = document.getElementById('avatarFile');
+
+// 이미지 미리보기
+avatarFile.addEventListener('change', (e)=>{
+  const f = e.target.files[0];
+  if(!f){ preview.innerText = '미리보기'; return; }
+  const r = new FileReader();
+  r.onload = () => {
+    const img = document.createElement('img');
+    img.src = r.result;
+    img.style.maxWidth = '72px';
+    img.style.maxHeight = '64px';
+    img.style.borderRadius = '6px';
+    img.style.objectFit = 'cover';
+    preview.innerHTML = '';
+    preview.appendChild(img);
+  };
+  r.readAsDataURL(f);
+});
+
+// 참가 신청
+function register(){
+  const nickname = document.getElementById('nickname').value.trim();
+  const move = document.getElementById('move').value.trim();
+  const tier = document.getElementById('tier').value;
+  const tech = document.getElementById('tech').value.trim();
+  const weak = document.getElementById('weak').value.trim();
+
+  if(!nickname){
+    alert('닉네임을 입력해주세요. (필수)'); 
+    return;
+  }
+
+  const fileInput = document.getElementById('avatarFile');
+  if(fileInput.files && fileInput.files[0]){
+    const reader = new FileReader();
+    reader.onload = function(ev){
+      pushEntry(nickname, move, tier, tech, weak, ev.target.result);
+    };
+    reader.readAsDataURL(fileInput.files[0]);
+  } else {
+    pushEntry(nickname, move, tier, tech, weak, null);
+  }
+
+  document.getElementById('move').value='';
+  document.getElementById('tech').value='';
+  document.getElementById('weak').value='';
+  fileInput.value = '';
+  preview.innerText = '미리보기';
+}
+
+function pushEntry(nickname, move, tier, tech, weak, avatar){
+  const entrant = {
+    id: nextId++,
+    nickname, move, tier, tech, weak, avatar
+  };
+  entries.push(entrant);
+  renderEntrants();
+}
+
+// 참가자 목록 렌더링
+function renderEntrants(){
+  entrantsList.innerHTML = '';
+  for(const e of entries.slice().reverse()){
+    const el = document.createElement('div');
+    el.className = 'entrant';
+    el.innerHTML = `
+      <div class="avatar">
+        ${ e.avatar 
+          ? `<img src="${e.avatar}" style="width:48px;height:48px;border-radius:6px;object-fit:cover">` 
+          : escapeHtml(e.nickname.slice(0,1)) }
+      </div>
+      <div style="flex:1">
+        <div style="font-weight:600">
+          ${escapeHtml(e.nickname)}
+          <span style="color:var(--muted);font-weight:400"> · ${escapeHtml(e.tier)}</span>
+        </div>
+        <div style="font-size:13px;color:var(--muted)">
+          스킬: ${escapeHtml(e.move || '없음')}
+          · 약점: ${escapeHtml(e.weak || '없음')}
+        </div>
+      </div>
+      <div style="min-width:60px;text-align:right">
+        <button class="small muted-btn" onclick="singleJudge(${e.id})">판정</button>
+        <button class="small muted-btn" onclick="removeEntry(${e.id})">삭제</button>
+      </div>
+    `;
+    entrantsList.appendChild(el);
+  }
+  liveCount.innerText = entries.length;
+  countEl.innerText = entries.length;
+}
+
+// 개별 판정
+async function singleJudge(id){
+  const e = entries.find(x=>x.id===id);
+  if(!e) return alert('해당 참가자를 찾을 수 없습니다.');
+  appendResult(`▶ ${escapeHtml(e.nickname)} 캐릭터 AI 판정을 시작합니다...`);
+  const res = await judgeEntrant(e);
+  appendResult(renderJudgeResult(e, res));
+}
+
+// 결과 영역에 HTML 추가
+function appendResult(htmlOrText){
+  const wrapper = document.createElement('div');
+  if(typeof htmlOrText === 'string' && htmlOrText.trim().startsWith('<')){
+    wrapper.innerHTML = htmlOrText;
+  } else {
+    wrapper.textContent = htmlOrText;
+  }
+  resultArea.prepend(wrapper);
+}
+
+// 판정 결과 HTML 렌더링
+function renderJudgeResult(entrant, res){
+  if(!res) return `<div style="color:var(--muted)">판정 결과를 가져오지 못했습니다.</div>`;
+  return `
+    <div style="padding:10px;border-radius:8px;margin-top:8px;background:linear-gradient(90deg, rgba(59,130,246,0.04), transparent)">
+      <div style="font-weight:700">${escapeHtml(entrant.nickname)} — AI 판정 결과</div>
+      <div style="font-size:13px;color:var(--muted);margin-top:6px">점수: <strong>${res.score ?? 'N/A'}</strong> / 100</div>
+      <div style="margin-top:8px">${escapeHtml(res.summary ?? '')}</div>
+      ${res.advice ? `<div style="margin-top:8px;color:var(--muted)"><strong>개선 제안:</strong> ${escapeHtml(res.advice)}</div>` : ''}
+    </div>
+  `;
+}
+
+// 참가자 삭제
+function removeEntry(id){
+  entries = entries.filter(x=>x.id!==id);
+  renderEntrants();
+}
+
+// 명단 전체 삭제
+function clearEntries(){
+  if(!confirm('모든 참가자 명단을 비우시겠습니까?')) return;
+  entries = [];
+  nextId = 1;
+  renderEntrants();
+  resultArea.innerHTML = `<div style="color:var(--muted)">AI 판정 결과가 여기 표시됩니다.</div>`;
+}
+
+// 테스트용 참가자 추가
+function simulateEntry(){
+  const names = ['지훈','민수','수연','지은','현우'];
+  const n = names[Math.floor(Math.random()*names.length)] + (Math.floor(Math.random()*90)+10);
+  pushEntry(n, '필살기 · 회오리킥', '엘리트', '속도는 빠르지만 방어력이 낮음', '장기전에 약함');
+}
+
+// 폼 초기화
+function resetForm(){
+  document.getElementById('nickname').value='';
+  document.getElementById('move').value='';
+  document.getElementById('tier').value='일반';
+  document.getElementById('tech').value='';
+  document.getElementById('weak').value='';
+  document.getElementById('avatarFile').value='';
+  preview.innerText='미리보기';
+}
+
+// 토너먼트 시작
+async function startTournament(){
+  if(entries.length === 0){ alert('참가자가 없습니다.'); return; }
+  if(!confirm(`총 ${entries.length}명에 대해 AI 토너먼트 판정을 시작할까요?`)) return;
+  appendResult(`<div style="color:var(--muted)">◎ 토너먼트를 시작합니다. 참가자들을 순서대로 판정합니다...</div>`);
+
+  for(const e of entries){
+    appendResult(`▶ ${escapeHtml(e.nickname)} 판정 중...`);
+    const res = await judgeEntrant(e);
+    appendResult(renderJudgeResult(e, res));
+    await sleep(600);
+  }
+  appendResult(`<div style="color:var(--muted)"><strong>◎ 토너먼트가 종료되었습니다.</strong></div>`);
+}
+
+// 토너먼트 결과 초기화
+function resetTournament(){
+  if(!confirm('AI 판정 결과를 모두 초기화할까요?')) return;
+  resultArea.innerHTML = `<div style="color:var(--muted)">AI 판정 결과가 여기 표시됩니다.</div>`;
+}
+
+function sleep(ms){ return new Promise(resolve=>setTimeout(resolve, ms)); }
+
+// 실제로는 백엔드에서 LLM API를 호출해야 함
+async function judgeEntrant(entrant){
+  try{
+    const payload = {
+      nickname: entrant.nickname,
+      move: entrant.move,
+      tier: entrant.tier,
+      tech: entrant.tech,
+      weak: entrant.weak,
+    };
+
+    const response = await fetch('/api/llm', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({type:'judgeEntrant', data:payload})
+    });
+
+    if(!response.ok){
+      console.warn('백엔드 오류, 로컬 시뮬레이션 사용', response.status);
+      return simulateJudge(entrant);
+    }
+    const data = await response.json();
+    return data;
+  }catch(err){
+    console.error('judgeEntrant 호출 중 오류', err);
+    return simulateJudge(entrant);
+  }
+}
+
+// 로컬 시뮬레이션 판정 (수업/발표용)
+function simulateJudge(e){
+  const score = Math.floor(50 + Math.random()*50);
+  return {
+    score,
+    summary: `${e.nickname} (${e.tier}) 캐릭터의 스킬 "${e.move || '없음'}" 은(는) ${score}점으로 평가되었습니다. 설명: ${(e.tech||'기술 상세가 입력되지 않았습니다.')}`,
+    advice: score < 65 ? '콤보 연계와 방어 전략을 강화해 보세요.' : '전반적으로 우수합니다. 다양한 상황에서의 응용력을 높이면 좋겠습니다.'
+  };
+}
+
+// HTML 이스케이프
+function escapeHtml(s){
+  if(!s && s!==0) return '';
+  return String(s)
+    .replaceAll('&','&amp;')
+    .replaceAll('<','&lt;')
+    .replaceAll('>','&gt;')
+    .replaceAll('"','&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+renderEntrants();
+</script>
+</body>
+</html>
